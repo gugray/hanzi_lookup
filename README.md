@@ -58,6 +58,8 @@ The data in in this library is based on `mmah.json`, which is derived from Make 
 
 The Rust code loads strokes data from an embedded binary file. You can find the tiny tool I used to convert HanziLookupJS's JSON file into the binary format in the `mmah_json_convert` folder.
 
+To regenerate the embedded data, run `cargo run` from `mmah_json_convert` and copy `data/mmah.bin` to `../hanzi_lookup/data/mmah.bin`. Keep the dated `notice` in `mmah.json` up to date when modifying the data (see `LICENSE-APL`, section 2). The converter appends it as text after the bincode character vector, so it is not part of any character record.
+
 
 ## License
 
