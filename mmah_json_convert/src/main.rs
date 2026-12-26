@@ -3,8 +3,9 @@ extern crate base64;
 extern crate bincode;
 
 use serde_derive::{Serialize, Deserialize};
-use serde_json::{Result, Value};
+use serde_json::Value;
 use std::fs::File;
+use std::io::Write;
 
 #[derive(Serialize, Deserialize, PartialEq, Debug)]
 struct SubStrokeTriple {
@@ -20,12 +21,7 @@ struct CharData {
 	substrokes: Vec<SubStrokeTriple>,
 }
 
-fn parse_json_strokes(fname: &str) -> Result<Vec<CharData>> {
-    let file = File::open(fname)
-        .expect("file should open read only");
-    let json: serde_json::Value = serde_json::from_reader(file)
-        .expect("file should be proper JSON");
-
+fn parse_json_strokes(json: &Value) -> Vec<CharData> {
     let mut res: Vec<CharData> = Vec::new();    
 
     // "substrokes" member of json is one u8 blob in base64
@@ -76,11 +72,18 @@ fn parse_json_strokes(fname: &str) -> Result<Vec<CharData>> {
             res.push(char_data);
         }
     }
-    Ok(res)
+    res
 }
 
 fn main() {
-    let char_data = parse_json_strokes("./data/mmah.json").expect("Failed to parse json.");
+    let file = File::open("./data/mmah.json").expect("Failed to open JSON file.");
+    let json: Value = serde_json::from_reader(file).expect("Failed to parse JSON.");
+    let char_data = parse_json_strokes(&json);
     let mut f = File::create("./data/mmah.bin").expect("Failed to create binary file.");
     bincode::serialize_into(&mut f, &char_data).expect("Failed to serialize into binary file.");
+    // Keep the APL modification notice outside the length-prefixed character vector.
+    if let Some(notice) = json.get("notice") {
+        let notice = notice.as_str().expect("Expected a text modification notice.");
+        writeln!(f, "\nNOTICE: {}", notice).expect("Failed to write modification notice.");
+    }
 }
